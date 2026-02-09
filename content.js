@@ -278,12 +278,19 @@ class FavroFireworks {
       z-index: 10000;
     `;
 
-    fireworksContainer.innerHTML = `
-      <div class="pyro">
-        <div class="before"></div>
-        <div class="after"></div>
-      </div>
-    `;
+    // Create elements safely without innerHTML to prevent XSS
+    const pyro = document.createElement("div");
+    pyro.className = "pyro";
+
+    const before = document.createElement("div");
+    before.className = "before";
+
+    const after = document.createElement("div");
+    after.className = "after";
+
+    pyro.appendChild(before);
+    pyro.appendChild(after);
+    fireworksContainer.appendChild(pyro);
 
     document.body.appendChild(fireworksContainer);
 
