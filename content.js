@@ -10,6 +10,15 @@ class FavroFireworks {
     this.dragStartTime = null;
     this.mouseDownPosition = null;
 
+    // Store bound handlers for proper cleanup
+    this.boundHandlers = {
+      mouseDown: this.handleMouseDown.bind(this),
+      mouseMove: this.handleMouseMove.bind(this),
+      mouseUp: this.handleMouseUp.bind(this),
+      dragStart: this.handleDragStart.bind(this),
+      dragEnd: this.handleDragEnd.bind(this),
+    };
+
     this.init();
   }
 
@@ -27,25 +36,34 @@ class FavroFireworks {
   setupDragListeners() {
     // Favro uses custom drag implementation, so we need to track mouse events
     // Look for cards with js-tap-hold-drag class
-    document.addEventListener(
-      "mousedown",
-      (e) => this.handleMouseDown(e),
-      true
-    );
-    document.addEventListener(
-      "mousemove",
-      (e) => this.handleMouseMove(e),
-      true
-    );
-    document.addEventListener("mouseup", (e) => this.handleMouseUp(e), true);
+    document.addEventListener("mousedown", this.boundHandlers.mouseDown, true);
+    document.addEventListener("mousemove", this.boundHandlers.mouseMove, true);
+    document.addEventListener("mouseup", this.boundHandlers.mouseUp, true);
 
     // Also try standard drag events as backup
-    document.addEventListener(
-      "dragstart",
-      (e) => this.handleDragStart(e),
+    document.addEventListener("dragstart", this.boundHandlers.dragStart, true);
+    document.addEventListener("dragend", this.boundHandlers.dragEnd, true);
+  }
+
+  cleanup() {
+    // Remove event listeners to prevent memory leaks
+    document.removeEventListener(
+      "mousedown",
+      this.boundHandlers.mouseDown,
       true
     );
-    document.addEventListener("dragend", (e) => this.handleDragEnd(e), true);
+    document.removeEventListener(
+      "mousemove",
+      this.boundHandlers.mouseMove,
+      true
+    );
+    document.removeEventListener("mouseup", this.boundHandlers.mouseUp, true);
+    document.removeEventListener(
+      "dragstart",
+      this.boundHandlers.dragStart,
+      true
+    );
+    document.removeEventListener("dragend", this.boundHandlers.dragEnd, true);
   }
 
   handleMouseDown(event) {
