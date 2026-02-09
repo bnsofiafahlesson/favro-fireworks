@@ -10,6 +10,10 @@ class FavroFireworks {
     this.dragStartTime = null;
     this.mouseDownPosition = null;
 
+    // Throttling for mousemove events
+    this.lastMoveCheck = 0;
+    this.moveCheckInterval = 50; // ms
+
     // Store bound handlers for proper cleanup
     this.boundHandlers = {
       mouseDown: this.handleMouseDown.bind(this),
@@ -81,13 +85,19 @@ class FavroFireworks {
   handleMouseMove(event) {
     // If we have a mouse down card and we're moving, this might be a drag
     if (this.mouseDownCard && !this.isDragging && this.mouseDownPosition) {
+      // Throttle mousemove checks for better performance
+      const now = Date.now();
+      if (now - this.lastMoveCheck < this.moveCheckInterval) return;
+
+      this.lastMoveCheck = now;
+
       // Check if we've moved enough distance to consider it a drag
       const deltaX = Math.abs(event.clientX - this.mouseDownPosition.x);
       const deltaY = Math.abs(event.clientY - this.mouseDownPosition.y);
       const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
 
       // Consider it a drag if mouse has moved enough distance or been down long enough
-      const timeSinceMouseDown = Date.now() - this.dragStartTime;
+      const timeSinceMouseDown = now - this.dragStartTime;
       if (distance > 5 || timeSinceMouseDown > 150) {
         this.isDragging = true;
         this.draggedCard = this.mouseDownCard;
