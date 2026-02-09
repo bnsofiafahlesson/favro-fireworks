@@ -10,6 +10,19 @@ class FavroFireworks {
     this.dragStartTime = null;
     this.mouseDownPosition = null;
 
+    // Throttling for mousemove events
+    this.lastMoveCheck = 0;
+    this.moveCheckInterval = 50; // ms
+
+    // Store bound handlers for proper cleanup
+    this.boundHandlers = {
+      mouseDown: this.handleMouseDown.bind(this),
+      mouseMove: this.handleMouseMove.bind(this),
+      mouseUp: this.handleMouseUp.bind(this),
+      dragStart: this.handleDragStart.bind(this),
+      dragEnd: this.handleDragEnd.bind(this),
+    };
+
     this.init();
   }
 
@@ -27,25 +40,34 @@ class FavroFireworks {
   setupDragListeners() {
     // Favro uses custom drag implementation, so we need to track mouse events
     // Look for cards with js-tap-hold-drag class
-    document.addEventListener(
-      "mousedown",
-      (e) => this.handleMouseDown(e),
-      true
-    );
-    document.addEventListener(
-      "mousemove",
-      (e) => this.handleMouseMove(e),
-      true
-    );
-    document.addEventListener("mouseup", (e) => this.handleMouseUp(e), true);
+    document.addEventListener("mousedown", this.boundHandlers.mouseDown, true);
+    document.addEventListener("mousemove", this.boundHandlers.mouseMove, true);
+    document.addEventListener("mouseup", this.boundHandlers.mouseUp, true);
 
     // Also try standard drag events as backup
-    document.addEventListener(
-      "dragstart",
-      (e) => this.handleDragStart(e),
+    document.addEventListener("dragstart", this.boundHandlers.dragStart, true);
+    document.addEventListener("dragend", this.boundHandlers.dragEnd, true);
+  }
+
+  cleanup() {
+    // Remove event listeners to prevent memory leaks
+    document.removeEventListener(
+      "mousedown",
+      this.boundHandlers.mouseDown,
       true
     );
-    document.addEventListener("dragend", (e) => this.handleDragEnd(e), true);
+    document.removeEventListener(
+      "mousemove",
+      this.boundHandlers.mouseMove,
+      true
+    );
+    document.removeEventListener("mouseup", this.boundHandlers.mouseUp, true);
+    document.removeEventListener(
+      "dragstart",
+      this.boundHandlers.dragStart,
+      true
+    );
+    document.removeEventListener("dragend", this.boundHandlers.dragEnd, true);
   }
 
   handleMouseDown(event) {
@@ -63,13 +85,19 @@ class FavroFireworks {
   handleMouseMove(event) {
     // If we have a mouse down card and we're moving, this might be a drag
     if (this.mouseDownCard && !this.isDragging && this.mouseDownPosition) {
+      // Throttle mousemove checks for better performance
+      const now = Date.now();
+      if (now - this.lastMoveCheck < this.moveCheckInterval) return;
+
+      this.lastMoveCheck = now;
+
       // Check if we've moved enough distance to consider it a drag
       const deltaX = Math.abs(event.clientX - this.mouseDownPosition.x);
       const deltaY = Math.abs(event.clientY - this.mouseDownPosition.y);
       const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
 
       // Consider it a drag if mouse has moved enough distance or been down long enough
-      const timeSinceMouseDown = Date.now() - this.dragStartTime;
+      const timeSinceMouseDown = now - this.dragStartTime;
       if (distance > 5 || timeSinceMouseDown > 150) {
         this.isDragging = true;
         this.draggedCard = this.mouseDownCard;
@@ -149,21 +177,24 @@ class FavroFireworks {
       }
     }
 
-    // Try to find by card ID text (BON-xxxxx format)
-    const cardIdElements = document.querySelectorAll(
-      ".cardfield-id .card-field-text"
+    // Limit search scope to visible cards only for better performance
+    const visibleCards = document.querySelectorAll(
+      ".boardcolumn .js-card-main"
     );
-    for (const element of cardIdElements) {
-      if (element.textContent.trim() === cardId) {
-        return element.closest(".js-card-main");
-      }
-    }
 
-    // Try to find by title text
-    const titleElements = document.querySelectorAll(".card-title-text");
-    for (const element of titleElements) {
-      if (element.textContent.trim() === cardId) {
-        return element.closest(".js-card-main");
+    for (const card of visibleCards) {
+      // Try to find by card ID text (BON-xxxxx format)
+      const cardIdElement = card.querySelector(
+        ".cardfield-id .card-field-text"
+      );
+      if (cardIdElement?.textContent.trim() === cardId) {
+        return card;
+      }
+
+      // Try to find by title text
+      const titleElement = card.querySelector(".card-title-text");
+      if (titleElement?.textContent.trim() === cardId) {
+        return card;
       }
     }
 
@@ -260,12 +291,19 @@ class FavroFireworks {
       z-index: 10000;
     `;
 
-    fireworksContainer.innerHTML = `
-      <div class="pyro">
-        <div class="before"></div>
-        <div class="after"></div>
-      </div>
-    `;
+    // Create elements safely without innerHTML to prevent XSS
+    const pyro = document.createElement("div");
+    pyro.className = "pyro";
+
+    const before = document.createElement("div");
+    before.className = "before";
+
+    const after = document.createElement("div");
+    after.className = "after";
+
+    pyro.appendChild(before);
+    pyro.appendChild(after);
+    fireworksContainer.appendChild(pyro);
 
     document.body.appendChild(fireworksContainer);
 
