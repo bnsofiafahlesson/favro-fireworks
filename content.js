@@ -177,21 +177,24 @@ class FavroFireworks {
       }
     }
 
-    // Try to find by card ID text (BON-xxxxx format)
-    const cardIdElements = document.querySelectorAll(
-      ".cardfield-id .card-field-text"
+    // Limit search scope to visible cards only for better performance
+    const visibleCards = document.querySelectorAll(
+      ".boardcolumn .js-card-main"
     );
-    for (const element of cardIdElements) {
-      if (element.textContent.trim() === cardId) {
-        return element.closest(".js-card-main");
-      }
-    }
 
-    // Try to find by title text
-    const titleElements = document.querySelectorAll(".card-title-text");
-    for (const element of titleElements) {
-      if (element.textContent.trim() === cardId) {
-        return element.closest(".js-card-main");
+    for (const card of visibleCards) {
+      // Try to find by card ID text (BON-xxxxx format)
+      const cardIdElement = card.querySelector(
+        ".cardfield-id .card-field-text"
+      );
+      if (cardIdElement?.textContent.trim() === cardId) {
+        return card;
+      }
+
+      // Try to find by title text
+      const titleElement = card.querySelector(".card-title-text");
+      if (titleElement?.textContent.trim() === cardId) {
+        return card;
       }
     }
 
