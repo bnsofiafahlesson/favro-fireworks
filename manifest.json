@@ -1,0 +1,19 @@
+{
+  "name": "Favro Fireworks",
+  "description": "Animates fireworks when a Favro card is moved to the done column",
+  "version": "1.0",
+  "manifest_version": 3,
+  "action": {
+    "default_popup": "hello.html",
+    "default_icon": "icon.png"
+  },
+  "permissions": ["activeTab"],
+  "host_permissions": ["*://*.favro.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["*://*.favro.com/*"],
+      "js": ["content.js"],
+      "css": ["fireworks.css"]
+    }
+  ]
+}
